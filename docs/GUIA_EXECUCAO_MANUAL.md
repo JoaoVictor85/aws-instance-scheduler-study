@@ -1467,9 +1467,21 @@ Clique em **Save dashboard** após colar o JSON.
 
 ## Etapa 16 — CloudWatch Logs Insights Queries
 
-Crie as queries salvas abaixo. Acesse **CloudWatch → Logs Insights → Queries → Create query**.
+## Etapa 16 — CloudWatch Logs Insights Queries
 
-> **Importante (template oficial):** todas as Lambdas usam `LogFormat: JSON`. Os campos corretos são `log_type`, `context` e `level` (não `@logStream`).
+### Contexto: o que são e por que salvar queries?
+
+O **CloudWatch Logs Insights** é uma ferramenta de consulta para analisar logs estruturados em JSON. Em vez de rolar logs linha por linha, você escreve uma query e ela retorna exatamente o que quer — decisões de scheduling, eventos de registro, erros.
+
+Salvar queries evita redigitá-las toda vez. Ficam disponíveis para qualquer pessoa com acesso ao ambiente executar com um clique.
+
+### Como criar
+
+**Caminho:** CloudWatch → **Logs → Log Analytics** → no painel direito clique em **Queries** → **Create query** (ou **Saved queries → Create**)
+
+Você vai criar 3 queries. Para cada uma: selecione o log group indicado, cole a query no editor e clique em **Save**.
+
+> **Importante:** todas as Lambdas usam `LogFormat: JSON`. Os campos corretos são `log_type`, `context` e `level` — não use `@logStream` como filtro.
 
 ### Query 1 — Histórico de scheduling decisions
 
