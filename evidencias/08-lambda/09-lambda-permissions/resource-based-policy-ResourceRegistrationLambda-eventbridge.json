@@ -1,0 +1,33 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "allow-eventbridge-tagging",
+      "Effect": "Allow",
+      "Principal": {
+        "Service": "events.amazonaws.com"
+      },
+      "Action": "lambda:InvokeFunction",
+      "Resource": "arn:aws:lambda:us-east-1:817697649340:function:ResourceRegistrationLambda",
+      "Condition": {
+        "ArnLike": {
+          "AWS:SourceArn": "arn:aws:events:us-east-1:817697649340:rule/default-RegistrationEvents/IS-TaggingEventsToLambda"
+        }
+      }
+    },
+    {
+      "Sid": "allow-eventbridge-asg-tagging",
+      "Effect": "Allow",
+      "Principal": {
+        "Service": "events.amazonaws.com"
+      },
+      "Action": "lambda:InvokeFunction",
+      "Resource": "arn:aws:lambda:us-east-1:817697649340:function:ResourceRegistrationLambda",
+      "Condition": {
+        "ArnLike": {
+          "AWS:SourceArn": "arn:aws:events:us-east-1:817697649340:rule/default-RegistrationEvents/IS-AsgTaggingEventsToLambda"
+        }
+      }
+    }
+  ]
+}
