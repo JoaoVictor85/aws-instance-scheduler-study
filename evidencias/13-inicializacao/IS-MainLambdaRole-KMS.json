@@ -10,7 +10,7 @@
         "kms:ReEncrypt*",
         "kms:GenerateDataKey*"
       ],
-      "Resource": "arn:aws:kms:us-east-1:817697649340:key/*"
+      "Resource": "arn:aws:kms:us-east-1:<account-id>:key/*"
     }
   ]
 }

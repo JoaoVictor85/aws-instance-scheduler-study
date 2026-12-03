@@ -3,7 +3,7 @@
   "States": {
     "framework-isComplete-task": {
       "Type": "Task",
-      "Resource": "arn:aws:lambda:us-east-1:817697649340:function:RegionRegistrationWaitLambda",
+      "Resource": "arn:aws:lambda:us-east-1:<account-id>:function:RegionRegistrationWaitLambda",
       "Retry": [
         {
           "ErrorEquals": [
@@ -26,7 +26,7 @@
     },
     "framework-onTimeout-task": {
       "Type": "Task",
-      "Resource": "arn:aws:lambda:us-east-1:817697649340:function:RegionRegistrationCustomResourceLambda",
+      "Resource": "arn:aws:lambda:us-east-1:<account-id>:function:RegionRegistrationCustomResourceLambda",
       "End": true
     }
   }

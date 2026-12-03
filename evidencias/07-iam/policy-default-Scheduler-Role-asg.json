@@ -17,7 +17,7 @@
         "autoscaling:CreateOrUpdateTags",
         "autoscaling:DeleteTags"
       ],
-      "Resource": "arn:aws:autoscaling:*:817697649340:autoScalingGroup:*:autoScalingGroupName/*"
+      "Resource": "arn:aws:autoscaling:*:<account-id>:autoScalingGroup:*:autoScalingGroupName/*"
     }
   ]
 }

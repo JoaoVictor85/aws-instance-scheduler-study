@@ -19,7 +19,7 @@
         "rds:AddTagsToResource",
         "rds:RemoveTagsFromResource"
       ],
-      "Resource": "arn:aws:rds:*:817697649340:db:*"
+      "Resource": "arn:aws:rds:*:<account-id>:db:*"
     },
     {
       "Effect": "Allow",
@@ -30,7 +30,7 @@
         "rds:AddTagsToResource",
         "rds:RemoveTagsFromResource"
       ],
-      "Resource": "arn:aws:rds:*:817697649340:cluster:*"
+      "Resource": "arn:aws:rds:*:<account-id>:cluster:*"
     }
   ]
 }

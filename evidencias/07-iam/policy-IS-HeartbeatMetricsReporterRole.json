@@ -18,7 +18,7 @@
         "kms:DescribeKey",
         "kms:GenerateDataKey*"
       ],
-      "Resource": "arn:aws:kms:us-east-1:817697649340:key/*"
+      "Resource": "arn:aws:kms:us-east-1:<account-id>:key/*"
     },
     {
       "Sid": "DynamoDBRead",
@@ -34,8 +34,8 @@
         "dynamodb:GetShardIterator"
       ],
       "Resource": [
-        "arn:aws:dynamodb:us-east-1:817697649340:table/ConfigTable",
-        "arn:aws:dynamodb:us-east-1:817697649340:table/ResourceRegistry"
+        "arn:aws:dynamodb:us-east-1:<account-id>:table/ConfigTable",
+        "arn:aws:dynamodb:us-east-1:<account-id>:table/ResourceRegistry"
       ]
     },
     {
@@ -45,7 +45,7 @@
         "logs:CreateLogStream",
         "logs:PutLogEvents"
       ],
-      "Resource": "arn:aws:logs:us-east-1:817697649340:log-group:instance-scheduler-on-aws-default-administrative-logs:*"
+      "Resource": "arn:aws:logs:us-east-1:<account-id>:log-group:instance-scheduler-on-aws-default-administrative-logs:*"
     }
   ]
 }

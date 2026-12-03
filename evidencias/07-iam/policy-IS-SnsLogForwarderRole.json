@@ -8,7 +8,7 @@
         "logs:CreateLogStream",
         "logs:PutLogEvents"
       ],
-      "Resource": "arn:aws:logs:us-east-1:817697649340:log-group:/aws/lambda/*"
+      "Resource": "arn:aws:logs:us-east-1:<account-id>:log-group:/aws/lambda/*"
     },
     {
       "Effect": "Allow",

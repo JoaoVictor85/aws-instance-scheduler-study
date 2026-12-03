@@ -30,7 +30,7 @@
         "ssm:DeleteParameter",
         "ssm:DeleteParameters"
       ],
-      "Resource": "arn:aws:ssm:*:817697649340:parameter/IS/default/regions/*"
+      "Resource": "arn:aws:ssm:*:<account-id>:parameter/IS/default/regions/*"
     },
     {
       "Sid": "KMSAccess",
@@ -42,7 +42,7 @@
         "kms:ReEncrypt*",
         "kms:GenerateDataKey*"
       ],
-      "Resource": "arn:aws:kms:us-east-1:817697649340:key/*"
+      "Resource": "arn:aws:kms:us-east-1:<account-id>:key/*"
     },
     {
       "Sid": "DynamoDBReadWriteConfigRegistry",
@@ -62,15 +62,15 @@
         "dynamodb:GetShardIterator"
       ],
       "Resource": [
-        "arn:aws:dynamodb:us-east-1:817697649340:table/ConfigTable",
-        "arn:aws:dynamodb:us-east-1:817697649340:table/ResourceRegistry"
+        "arn:aws:dynamodb:us-east-1:<account-id>:table/ConfigTable",
+        "arn:aws:dynamodb:us-east-1:<account-id>:table/ResourceRegistry"
       ]
     },
     {
       "Sid": "EventBridgeGlobalBus",
       "Effect": "Allow",
       "Action": "events:PutEvents",
-      "Resource": "arn:aws:events:us-east-1:817697649340:event-bus/IS-GlobalEvents-default"
+      "Resource": "arn:aws:events:us-east-1:<account-id>:event-bus/IS-GlobalEvents-default"
     },
     {
       "Sid": "CloudWatchLogs",
@@ -79,7 +79,7 @@
         "logs:CreateLogStream",
         "logs:PutLogEvents"
       ],
-      "Resource": "arn:aws:logs:us-east-1:817697649340:log-group:instance-scheduler-on-aws-default-administrative-logs:*"
+      "Resource": "arn:aws:logs:us-east-1:<account-id>:log-group:instance-scheduler-on-aws-default-administrative-logs:*"
     }
   ]
 }

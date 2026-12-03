@@ -8,10 +8,10 @@
         "Service": "events.amazonaws.com"
       },
       "Action": "lambda:InvokeFunction",
-      "Resource": "arn:aws:lambda:us-east-1:817697649340:function:ResourceRegistrationLambda",
+      "Resource": "arn:aws:lambda:us-east-1:<account-id>:function:ResourceRegistrationLambda",
       "Condition": {
         "ArnLike": {
-          "AWS:SourceArn": "arn:aws:events:us-east-1:817697649340:rule/default-RegistrationEvents/IS-TaggingEventsToLambda"
+          "AWS:SourceArn": "arn:aws:events:us-east-1:<account-id>:rule/default-RegistrationEvents/IS-TaggingEventsToLambda"
         }
       }
     },
@@ -22,10 +22,10 @@
         "Service": "events.amazonaws.com"
       },
       "Action": "lambda:InvokeFunction",
-      "Resource": "arn:aws:lambda:us-east-1:817697649340:function:ResourceRegistrationLambda",
+      "Resource": "arn:aws:lambda:us-east-1:<account-id>:function:ResourceRegistrationLambda",
       "Condition": {
         "ArnLike": {
-          "AWS:SourceArn": "arn:aws:events:us-east-1:817697649340:rule/default-RegistrationEvents/IS-AsgTaggingEventsToLambda"
+          "AWS:SourceArn": "arn:aws:events:us-east-1:<account-id>:rule/default-RegistrationEvents/IS-AsgTaggingEventsToLambda"
         }
       }
     }

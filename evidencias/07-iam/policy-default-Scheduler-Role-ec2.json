@@ -15,7 +15,7 @@
         "ec2:DeleteTags",
         "ec2:ModifyInstanceAttribute"
       ],
-      "Resource": "arn:aws:ec2:*:817697649340:instance/*"
+      "Resource": "arn:aws:ec2:*:<account-id>:instance/*"
     },
     {
       "Effect": "Allow",

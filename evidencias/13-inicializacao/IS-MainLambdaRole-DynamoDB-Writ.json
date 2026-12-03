@@ -15,7 +15,7 @@
 				"dynamodb:DeleteItem",
 				"dynamodb:DescribeTable"
 			],
-			"Resource": "arn:aws:dynamodb:us-east-1:817697649340:table/ConfigTable"
+			"Resource": "arn:aws:dynamodb:us-east-1:<account-id>:table/ConfigTable"
 		}
 	]
 }

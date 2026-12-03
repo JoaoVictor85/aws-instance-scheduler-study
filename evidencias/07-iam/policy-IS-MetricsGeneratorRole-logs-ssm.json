@@ -16,7 +16,7 @@
         "ssm:GetParameter",
         "ssm:GetParameterHistory"
       ],
-      "Resource": "arn:aws:ssm:us-east-1:817697649340:parameter/Solutions/instance-scheduler-on-aws/UUID/*"
+      "Resource": "arn:aws:ssm:us-east-1:<account-id>:parameter/Solutions/instance-scheduler-on-aws/UUID/*"
     }
   ]
 }

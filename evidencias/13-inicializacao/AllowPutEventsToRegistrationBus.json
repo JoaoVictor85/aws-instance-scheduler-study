@@ -4,7 +4,7 @@
         {
             "Effect": "Allow",
             "Action": "events:PutEvents",
-            "Resource": "arn:aws:events:us-east-1:817697649340:event-bus/default-RegistrationEvents"
+            "Resource": "arn:aws:events:us-east-1:<account-id>:event-bus/default-RegistrationEvents"
         }
     ]
 }
