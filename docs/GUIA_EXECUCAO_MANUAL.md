@@ -393,6 +393,28 @@ Para cada role abaixo, o **Trust Policy** é o mesmo:
 | `SchedulingOrchestratorRole` | `IS-SchedulingOrchestratorRole` | SchedulingOrchestratorLambda |
 | `HeartbeatMetricsReporterRole` | `IS-HeartbeatMetricsReporterRole` | HeartbeatMetricsReporter |
 
+> ⚠️ **Exceção — `IS-CreateRegionalEventRulesRole`:** esta role precisa de uma Trust Policy diferente das demais. Além de `lambda.amazonaws.com`, ela também precisa permitir `events.amazonaws.com` — porque o EventBridge a assume para encaminhar eventos do bus `default` para o bus `default-RegistrationEvents`. Use a Trust Policy abaixo **exclusivamente** para esta role:
+> ```json
+> {
+>   "Version": "2012-10-17",
+>   "Statement": [
+>     {
+>       "Effect": "Allow",
+>       "Principal": {
+>         "Service": ["lambda.amazonaws.com", "events.amazonaws.com"]
+>       },
+>       "Action": "sts:AssumeRole"
+>     }
+>   ]
+> }
+> ```
+> Se a role já foi criada com apenas `lambda.amazonaws.com`, corrija via CloudShell:
+> ```bash
+> aws iam update-assume-role-policy \
+>   --role-name IS-CreateRegionalEventRulesRole \
+>   --policy-document '{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Principal":{"Service":["lambda.amazonaws.com","events.amazonaws.com"]},"Action":"sts:AssumeRole"}]}'
+> ```
+
 ### 7.2 — SchedulerRole (a mais importante)
 
 Esta role é assumida pelas Lambdas de scheduling para agir em EC2, RDS e ASG nas contas destino.
@@ -526,6 +548,121 @@ Esta role é assumida pelas Lambdas de scheduling para agir em EC2, RDS e ASG na
 }
 ```
 
+---
+
+### 7.3 — Policies das demais Lambda Roles
+
+As roles abaixo precisam de policies inline além da AWSLambdaBasicExecutionRole. Aplique pelo console (IAM → role → Add permissions → Create inline policy → JSON) ou pelo CloudShell usando `aws iam put-role-policy`.
+
+> Os arquivos JSON de cada policy estão em `evidencias/07-iam/` para referência.
+
+---
+
+**default-ResourceRegistrationHandler-Role** — 1 policy (`policy-default-ResourceRegistrationHandler-Role.json`)
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    { "Effect": "Allow", "Action": "sts:AssumeRole", "Resource": "arn:aws:iam::*:role/default-Scheduler-Role" },
+    {
+      "Effect": "Allow",
+      "Action": ["dynamodb:BatchGetItem","dynamodb:Query","dynamodb:GetItem","dynamodb:Scan","dynamodb:ConditionCheckItem","dynamodb:BatchWriteItem","dynamodb:PutItem","dynamodb:UpdateItem","dynamodb:DeleteItem","dynamodb:DescribeTable","dynamodb:GetRecords","dynamodb:GetShardIterator"],
+      "Resource": ["arn:aws:dynamodb:us-east-1:<ACCOUNT_ID>:table/ResourceRegistry","arn:aws:dynamodb:us-east-1:<ACCOUNT_ID>:table/ConfigTable"]
+    },
+    { "Effect": "Allow", "Action": ["kms:Decrypt","kms:DescribeKey","kms:Encrypt","kms:ReEncrypt*","kms:GenerateDataKey*"], "Resource": "<ARN_DA_KMS_KEY>" },
+    { "Effect": "Allow", "Action": "events:PutEvents", "Resource": "arn:aws:events:us-east-1:<ACCOUNT_ID>:event-bus/IS-GlobalEvents-default" },
+    { "Effect": "Allow", "Action": ["logs:CreateLogStream","logs:PutLogEvents"], "Resource": "<ARN_DO_AdministrationLogs>:*" },
+    { "Effect": "Allow", "Action": ["xray:PutTraceSegments","xray:PutTelemetryRecords"], "Resource": "*" }
+  ]
+}
+```
+
+---
+
+**default-SpokeRegistrationHandler-Role** — 1 policy (`policy-default-SpokeRegistrationHandler-Role.json`)
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    { "Effect": "Allow", "Action": ["xray:PutTraceSegments","xray:PutTelemetryRecords"], "Resource": "*" },
+    { "Effect": "Allow", "Action": "sts:AssumeRole", "Resource": ["arn:aws:iam::*:role/default-SpokeRegistrationUpdateSSMParamRole","arn:aws:iam::*:role/default-Scheduler-Role"] },
+    { "Effect": "Allow", "Action": ["ssm:GetParametersByPath","ssm:GetParameters","ssm:GetParameter","ssm:PutParameter","ssm:DeleteParameter","ssm:DeleteParameters"], "Resource": "arn:aws:ssm:*:<ACCOUNT_ID>:parameter/IS/default/regions/*" },
+    { "Effect": "Allow", "Action": ["kms:Decrypt","kms:DescribeKey","kms:Encrypt","kms:ReEncrypt*","kms:GenerateDataKey*"], "Resource": "<ARN_DA_KMS_KEY>" },
+    {
+      "Effect": "Allow",
+      "Action": ["dynamodb:BatchGetItem","dynamodb:Query","dynamodb:GetItem","dynamodb:Scan","dynamodb:ConditionCheckItem","dynamodb:BatchWriteItem","dynamodb:PutItem","dynamodb:UpdateItem","dynamodb:DeleteItem","dynamodb:DescribeTable","dynamodb:GetRecords","dynamodb:GetShardIterator"],
+      "Resource": ["arn:aws:dynamodb:us-east-1:<ACCOUNT_ID>:table/ConfigTable","arn:aws:dynamodb:us-east-1:<ACCOUNT_ID>:table/ResourceRegistry"]
+    },
+    { "Effect": "Allow", "Action": "events:PutEvents", "Resource": "arn:aws:events:us-east-1:<ACCOUNT_ID>:event-bus/IS-GlobalEvents-default" },
+    { "Effect": "Allow", "Action": ["logs:CreateLogStream","logs:PutLogEvents"], "Resource": "<ARN_DO_AdministrationLogs>:*" }
+  ]
+}
+```
+
+---
+
+**default-InvokeHubFunctionRemoteRole** — 1 policy (`policy-default-InvokeHubFunctionRemoteRole.json`)
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    { "Effect": "Allow", "Action": ["xray:PutTraceSegments","xray:PutTelemetryRecords"], "Resource": "*" },
+    { "Effect": "Allow", "Action": "lambda:InvokeFunction", "Resource": "arn:aws:lambda:us-east-1:<ACCOUNT_ID>:function:SpokeRegistrationHandler" },
+    { "Effect": "Allow", "Action": ["ssm:GetParametersByPath","ssm:GetParameters","ssm:GetParameter","ssm:DescribeParameters","ssm:PutParameter","ssm:DeleteParameter","ssm:DeleteParameters"], "Resource": ["arn:aws:ssm:*:<ACCOUNT_ID>:parameter/IS/default/regions/*","arn:aws:ssm:us-east-1:<ACCOUNT_ID>:*"] },
+    { "Effect": "Allow", "Action": ["logs:CreateLogStream","logs:PutLogEvents"], "Resource": "<ARN_DO_AdministrationLogs>:*" }
+  ]
+}
+```
+
+---
+
+**IS-RegionRegistrationWaitRole** — 1 policy (`policy-IS-RegionRegistrationWaitRole.json`)
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    { "Effect": "Allow", "Action": ["xray:PutTraceSegments","xray:PutTelemetryRecords"], "Resource": "*" },
+    { "Effect": "Allow", "Action": ["ssm:GetParametersByPath","ssm:GetParameters","ssm:GetParameter","ssm:DescribeParameters","ssm:PutParameter","ssm:DeleteParameter","ssm:DeleteParameters"], "Resource": ["arn:aws:ssm:*:<ACCOUNT_ID>:parameter/IS/default/regions/*","arn:aws:ssm:us-east-1:<ACCOUNT_ID>:*"] },
+    { "Effect": "Allow", "Action": ["logs:CreateLogStream","logs:PutLogEvents"], "Resource": "<ARN_DO_AdministrationLogs>:*" }
+  ]
+}
+```
+
+---
+
+**IS-HeartbeatMetricsReporterRole** — 1 policy (`policy-IS-HeartbeatMetricsReporterRole.json`)
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    { "Effect": "Allow", "Action": ["xray:PutTraceSegments","xray:PutTelemetryRecords"], "Resource": "*" },
+    { "Effect": "Allow", "Action": ["kms:Decrypt","kms:DescribeKey","kms:GenerateDataKey*"], "Resource": "<ARN_DA_KMS_KEY>" },
+    {
+      "Effect": "Allow",
+      "Action": ["dynamodb:BatchGetItem","dynamodb:Query","dynamodb:GetItem","dynamodb:Scan","dynamodb:ConditionCheckItem","dynamodb:DescribeTable","dynamodb:GetRecords","dynamodb:GetShardIterator"],
+      "Resource": ["arn:aws:dynamodb:us-east-1:<ACCOUNT_ID>:table/ConfigTable","arn:aws:dynamodb:us-east-1:<ACCOUNT_ID>:table/ResourceRegistry"]
+    },
+    { "Effect": "Allow", "Action": ["logs:CreateLogStream","logs:PutLogEvents"], "Resource": "<ARN_DO_AdministrationLogs>:*" }
+  ]
+}
+```
+
+---
+
+> **Roles sem policy adicional necessária** (além de AWSLambdaBasicExecutionRole):
+> - `IS-MetricsGeneratorRole` — policies documentadas na seção 7.1
+> - `IS-SnsLogForwarderRole` — policy documentada na seção 7.1
+> - `IS-SchedulingOrchestratorRole` — policy documentada na seção 7.1
+> - `default-SchedulingRequestHandler-Role` — policy documentada na seção 7.1
+> - `default-Ec2ResizeRequestHandler-Role` — policy SQS+KMS em `evidencias/07-iam/policy-default-Ec2ResizeRequestHandler-Role-sqs.json`
+
+---
+
 **Evidência a capturar:** print das roles criadas no IAM → `evidencias/07-iam/`
 
 ---
@@ -568,6 +705,19 @@ https://solutions-us-east-1.s3.amazonaws.com/instance-scheduler-on-aws/v3.2.15/c
 ---
 
 **Runtime de todas as funções:** Python 3.12
+
+> ⚠️ **Arquitetura obrigatória: `x86_64`** — o pacote `.zip` da AWS é compilado para `x86_64`. Se as funções forem criadas com `arm64` (padrão em alguns cenários), o `pydantic_core` falhará com `ImportModuleError`. Sempre selecione **x86_64** ao criar cada função. Se já criou com `arm64`, corrija via CloudShell:
+> ```bash
+> for fn in ResourceRegistrationLambda SchedulingOrchestratorLambda schedulingRequestHandlerLambda ResizeRequestHandlerLambda SpokeRegistrationHandler MainLambda MetricsUuidGenerator HeartbeatMetricsReporter SnsLogForwarder; do
+>   aws lambda update-function-code \
+>     --function-name "$fn" \
+>     --s3-bucket solutions-us-east-1 \
+>     --s3-key instance-scheduler-on-aws/v3.2.15/c250a3e6cbc3254dde9ff325f9620daecd1007db263036f1cc8f32dff03dc185.zip \
+>     --architectures x86_64 \
+>     --no-cli-pager \
+>     --query '{FunctionName:FunctionName,Architectures:Architectures}'
+> done
+> ```
 
 **Variáveis de ambiente comuns a todas:**
 ```
@@ -1169,44 +1319,111 @@ cat output.json
 
 ## Etapa 14 — CloudWatch Dashboard (opcional)
 
-Crie um dashboard chamado `<STACK_NAME>-default-Operational-Insights-Dashboard` com os seguintes widgets:
+Crie um dashboard chamado `instance-scheduler-on-aws-default-Operational-Insights-Dashboard`.
 
-| Widget | Métrica |
-|---|---|
-| EC2 instances controlled | `InstanceScheduler/EC2` — `InstanceCount` |
-| RDS instances controlled | `InstanceScheduler/RDS` — `InstanceCount` |
-| Hours saved | `InstanceScheduler` — `SavedHours` |
-| Lambda errors | `AWS/Lambda` — `Errors` (SchedulingOrchestrator + SchedulingRequestHandler) |
-| Lambda duration | `AWS/Lambda` — `Duration` |
+> **Namespace correto (template oficial):** `instance-scheduler-on-aws:InstanceScheduler`
+> As métricas só aparecem com dados após o scheduler executar sobre instâncias reais (Etapa 15).
+
+**Caminho:** CloudWatch → Dashboards → Create dashboard → adicione widgets via aba **Source**
+
+**Widget 1 — EC2 Instances Controlled**
+```json
+{
+  "metrics": [[ { "expression": "SUM(SEARCH('{\"instance-scheduler-on-aws:InstanceScheduler\",Service,InstanceType,SchedulingInterval} \"Service\"=\"ec2\" MetricName=ManagedInstances', 'Sum', 300))", "label": "Controlled EC2 Instances" } ]],
+  "title": "Controlled EC2 Instances",
+  "view": "singleValue",
+  "period": 300
+}
+```
+
+**Widget 2 — RDS Instances Controlled**
+```json
+{
+  "metrics": [[ { "expression": "SUM(SEARCH('{\"instance-scheduler-on-aws:InstanceScheduler\",Service,InstanceType,SchedulingInterval} \"Service\"=\"rds\" MetricName=ManagedInstances', 'Sum', 300))", "label": "Controlled RDS Instances" } ]],
+  "title": "Controlled RDS Instances",
+  "view": "singleValue",
+  "period": 300
+}
+```
+
+**Widget 3 — EC2 Hours Saved**
+```json
+{
+  "metrics": [[ { "expression": "SUM(SEARCH('{\"instance-scheduler-on-aws:InstanceScheduler\",Service,InstanceType,SchedulingInterval} Service=\"ec2\" MetricName=\"StoppedInstances\"', 'Sum', 300)) * 5 / 60", "label": "Hours Saved" } ]],
+  "title": "EC2 Hours Saved",
+  "view": "singleValue",
+  "setPeriodToTimeRange": true
+}
+```
+
+**Widget 4 — Lambda Errors**
+```json
+{
+  "metrics": [
+    [ "AWS/Lambda", "Errors", "FunctionName", "SchedulingOrchestratorLambda", { "label": "Orchestrator" } ],
+    [ "AWS/Lambda", "Errors", "FunctionName", "schedulingRequestHandlerLambda", { "label": "SchedulingRequestHandler" } ]
+  ],
+  "title": "Lambda Errors",
+  "view": "timeSeries",
+  "stat": "Sum",
+  "period": 1800
+}
+```
+
+**Widget 5 — Lambda Duration**
+```json
+{
+  "metrics": [
+    [ "AWS/Lambda", "Duration", "FunctionName", "SchedulingOrchestratorLambda", { "label": "Orchestrator (Max)", "stat": "Maximum" } ],
+    [ "AWS/Lambda", "Duration", "FunctionName", "schedulingRequestHandlerLambda", { "label": "RequestHandler (Avg)" } ],
+    [ "AWS/Lambda", "Duration", "FunctionName", "schedulingRequestHandlerLambda", { "label": "RequestHandler (Max)", "stat": "Maximum" } ]
+  ],
+  "title": "Lambda Duration (P99)",
+  "view": "timeSeries",
+  "period": 1800
+}
+```
 
 ---
 
 ## Etapa 15 — CloudWatch Logs Insights Queries
 
-Crie as queries salvas abaixo para facilitar a análise de logs durante o estudo:
+Crie as queries salvas abaixo. Acesse **CloudWatch → Logs Insights → Queries → Create query**.
 
-### Histórico de scheduling decisions
-```
-fields @timestamp, account, region, service, instance_id, action, schedule_name
-| filter @logStream like /scheduling/
-| sort @timestamp desc
-| limit 100
-```
+> **Importante (template oficial):** todas as Lambdas usam `LogFormat: JSON`. Os campos corretos são `log_type`, `context` e `level` (não `@logStream`).
 
-### Eventos de registro de recursos
+### Query 1 — Histórico de scheduling decisions
+
+- **Log group:** `instance-scheduler-on-aws-default-scheduling-logs`
+- **Nome:** `InstanceScheduler-default/SchedulingHistory`
+
 ```
-fields @timestamp, account, region, resource_id, event_type
-| filter @logStream like /registration/
+fields @timestamp, resource, decision, reason, action_taken, action_info
+| filter log_type = 'scheduling_result'
+| filter action_taken in ['Started', 'Stopped', 'Hibernated', 'Configured', 'Error', 'None']
 | sort @timestamp desc
-| limit 100
 ```
 
-### Erros e warnings
+### Query 2 — Eventos de registro de recursos
+
+- **Log group:** `instance-scheduler-on-aws-default-administrative-logs`
+- **Nome:** `InstanceScheduler-default/RegistrationEvents`
+
 ```
-fields @timestamp, level, message
-| filter level in ["ERROR", "WARNING"]
+fields @timestamp, message
+| filter context = "registration"
 | sort @timestamp desc
-| limit 50
+```
+
+### Query 3 — Erros e warnings
+
+- **Log groups:** ambos (`administrative-logs` e `scheduling-logs`)
+- **Nome:** `InstanceScheduler-default/Errors`
+
+```
+fields @timestamp, message
+| filter level in ['WARN', 'ERROR', 'CRITICAL']
+| sort @timestamp desc
 ```
 
 ---
@@ -1225,7 +1442,7 @@ Após todos os recursos criados:
 3. **Aguarde o próximo ciclo** (até 5 minutos) e observe nos CloudWatch Logs a instância sendo parada
 4. **Altere a tag** para `running` e observe a instância sendo iniciada
 
-**Evidência a capturar:** logs do CloudWatch Logs mostrando a decisão de scheduling → `evidencias/10-execucao/`
+**Evidência a capturar:** logs do CloudWatch Logs mostrando a decisão de scheduling → `evidencias/15-validacao/`
 
 ---
 
