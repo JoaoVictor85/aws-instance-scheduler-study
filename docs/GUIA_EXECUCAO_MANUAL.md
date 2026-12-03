@@ -1317,14 +1317,83 @@ cat output.json
 
 ---
 
-## Etapa 14 — CloudWatch Dashboard (opcional)
+## Etapa 14 — Validação End-to-End com EC2
 
-Crie um dashboard chamado `instance-scheduler-on-aws-default-Operational-Insights-Dashboard`.
+### Contexto: o que estamos testando?
+
+Esta é a prova final de que tudo funciona. Você vai criar uma instância EC2, aplicar a tag de agendamento, habilitar o scheduler e observar ele agindo automaticamente. É a evidência mais valiosa do portfólio — demonstra o objetivo central da solução funcionando de verdade.
+
+### Passo 1 — Habilitar o EventBridge Scheduler
+
+**Caminho:** EventBridge → Scheduler → Schedules → `IS-SchedulerEventRule` → **Enable**
+
+### Passo 2 — Criar uma instância EC2 de teste via CloudShell
+
+```bash
+aws ec2 run-instances \
+  --image-id resolve:ssm:/aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-x86_64 \
+  --instance-type t3.micro \
+  --count 1 \
+  --no-associate-public-ip-address \
+  --tag-specifications 'ResourceType=instance,Tags=[{Key=Name,Value=scheduler-test-instance},{Key=Schedule,Value=stopped}]' \
+  --query 'Instances[0].{InstanceId: InstanceId, State: State.Name}' \
+  --output json
+```
+
+> A tag `Schedule=stopped` já vai junto na criação — o EventBridge captura o evento de tagging no momento exato em que a instância nasce.
+
+### Passo 3 — Aguardar e observar
+
+Aguarde até **5 minutos**. O scheduler irá:
+1. Detectar a instância via ResourceRegistry
+2. Avaliar o schedule `stopped`
+3. Executar `ec2:StopInstances`
+4. A instância muda para estado **Stopped**
+
+### Passo 4 — Confirmar nos logs
+
+**CloudWatch → Log groups → `instance-scheduler-on-aws-default-scheduling-logs`** — procure nos streams recentes por entradas com `action_taken: Stopped`.
+
+### Passo 5 — Testar o start
+
+Altere a tag da instância para `Schedule=running` e aguarde até 5 minutos. A instância deve voltar ao estado **Running**.
+
+### Passo 6 — Terminar a instância após o teste
+
+Após confirmar o funcionamento, **termine a instância** para evitar custos:
+
+```bash
+aws ec2 terminate-instances --instance-ids <INSTANCE_ID>
+```
+
+### Evidências a capturar → `evidencias/14-validacao/`
+
+| Arquivo | O que capturar |
+|---|---|
+| `01-ec2-instancia-running-com-tag-schedule.png` | Instância rodando com a tag `Schedule=stopped` visível |
+| `02-ec2-instancia-stopped-pelo-scheduler.png` | Instância no estado Stopped |
+| `03-cloudwatch-log-decisao-stopped.png` | Log mostrando `action_taken: Stopped` |
+| `04-ec2-instancia-running-apos-scheduler.png` | Instância voltando a Running com tag `Schedule=running` |
+| `05-cloudwatch-log-decisao-running.png` | Log mostrando `action_taken: Started` |
+| `06-resourceregistry-dynamodb.png` | DynamoDB ResourceRegistry com a instância registrada |
+
+---
+
+## Etapa 15 — CloudWatch Dashboard
+
+### Contexto: por que criar o dashboard depois da validação?
+
+O Dashboard depende de métricas reais geradas pelo scheduler. Criá-lo após a validação garante que os widgets já mostrem dados desde o primeiro momento — instâncias controladas, horas economizadas e saúde das Lambdas.
+
+**Caminho:** CloudWatch → Dashboards → **Create dashboard**
+
+| Campo | Valor |
+|---|---|
+| Nome | `instance-scheduler-on-aws-default-Operational-Insights-Dashboard` |
+
+Após criar, adicione os widgets usando a aba **Source** (JSON direto) em cada um. Clique em **Add widget → Line → Source** e cole o JSON correspondente.
 
 > **Namespace correto (template oficial):** `instance-scheduler-on-aws:InstanceScheduler`
-> As métricas só aparecem com dados após o scheduler executar sobre instâncias reais (Etapa 15).
-
-**Caminho:** CloudWatch → Dashboards → Create dashboard → adicione widgets via aba **Source**
 
 **Widget 1 — EC2 Instances Controlled**
 ```json
@@ -1384,9 +1453,13 @@ Crie um dashboard chamado `instance-scheduler-on-aws-default-Operational-Insight
 }
 ```
 
+Clique em **Save dashboard** após adicionar todos os widgets.
+
+**Evidência a capturar:** print do dashboard com widgets visíveis → `evidencias/15-dashboard/`
+
 ---
 
-## Etapa 15 — CloudWatch Logs Insights Queries
+## Etapa 16 — CloudWatch Logs Insights Queries
 
 Crie as queries salvas abaixo. Acesse **CloudWatch → Logs Insights → Queries → Create query**.
 
@@ -1426,23 +1499,7 @@ fields @timestamp, message
 | sort @timestamp desc
 ```
 
----
-
-## Testando o Scheduler
-
-Após todos os recursos criados:
-
-1. **Crie uma instância EC2** de teste (t2.micro ou t3.micro)
-2. **Adicione a tag:**
-   ```
-   Chave: Schedule
-   Valor: stopped
-   ```
-   > O schedule `stopped` vem pré-configurado e para a instância imediatamente
-3. **Aguarde o próximo ciclo** (até 5 minutos) e observe nos CloudWatch Logs a instância sendo parada
-4. **Altere a tag** para `running` e observe a instância sendo iniciada
-
-**Evidência a capturar:** logs do CloudWatch Logs mostrando a decisão de scheduling → `evidencias/15-validacao/`
+**Evidência a capturar:** print das queries salvas → `evidencias/16-logs-insights/`
 
 ---
 
@@ -1454,12 +1511,14 @@ Após todos os recursos criados:
 - [ ] SNS Topic criado e criptografado
 - [ ] 3 filas SQS criadas (2 DLQs + 1 principal)
 - [ ] 2 Event Buses criados (GlobalEvents + RegistrationEvents)
-- [ ] 19 IAM Roles criadas com trust policies corretas
+- [ ] IAM Roles criadas com trust policies corretas (atenção: IS-CreateRegionalEventRulesRole precisa de events.amazonaws.com)
 - [ ] SchedulerRole com todas as policies de EC2/RDS/ASG/tag
-- [ ] 15 Lambda Functions criadas com variáveis de ambiente corretas
+- [ ] 15 Lambda Functions criadas em arquitetura x86_64
 - [ ] 4 EventBridge Rules criadas (cron + tag events)
 - [ ] 2 Subscription Filters criados nos Log Groups
-- [ ] Scheduler testado com instância EC2
+- [ ] Scheduler validado com instância EC2 (stopped e running)
+- [ ] CloudWatch Dashboard criado com dados reais
+- [ ] 3 Logs Insights Queries salvas
 
 ---
 
