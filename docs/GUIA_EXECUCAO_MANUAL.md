@@ -1391,69 +1391,75 @@ O Dashboard depende de métricas reais geradas pelo scheduler. Criá-lo após a 
 |---|---|
 | Nome | `instance-scheduler-on-aws-default-Operational-Insights-Dashboard` |
 
-Após criar, adicione os widgets usando a aba **Source** (JSON direto) em cada um. Clique em **Add widget → Line → Source** e cole o JSON correspondente.
+Após criar o dashboard, clique em **Actions → View/edit source** e substitua todo o conteúdo pelo JSON abaixo. Essa é a forma mais confiável de criar todos os widgets de uma vez sem erros de validação.
 
 > **Namespace correto (template oficial):** `instance-scheduler-on-aws:InstanceScheduler`
 
-**Widget 1 — EC2 Instances Controlled**
 ```json
 {
-  "metrics": [[ { "expression": "SUM(SEARCH('{\"instance-scheduler-on-aws:InstanceScheduler\",Service,InstanceType,SchedulingInterval} \"Service\"=\"ec2\" MetricName=ManagedInstances', 'Sum', 300))", "label": "Controlled EC2 Instances" } ]],
-  "title": "Controlled EC2 Instances",
-  "view": "singleValue",
-  "period": 300
+  "widgets": [
+    {
+      "type": "metric",
+      "width": 6,
+      "height": 4,
+      "properties": {
+        "region": "us-east-1",
+        "title": "Controlled EC2 Instances",
+        "view": "singleValue",
+        "sparkline": true,
+        "metrics": [[{"expression": "SUM(SEARCH('{\"instance-scheduler-on-aws:InstanceScheduler\",Service,InstanceType,SchedulingInterval} \"Service\"=\"ec2\" MetricName=ManagedInstances', 'Sum', 300))", "label": "Controlled EC2 Instances"}]],
+        "period": 300
+      }
+    },
+    {
+      "type": "metric",
+      "width": 6,
+      "height": 4,
+      "properties": {
+        "region": "us-east-1",
+        "title": "EC2 Hours Saved",
+        "view": "singleValue",
+        "metrics": [[{"expression": "SUM(SEARCH('{\"instance-scheduler-on-aws:InstanceScheduler\",Service,InstanceType,SchedulingInterval} Service=\"ec2\" MetricName=\"StoppedInstances\"', 'Sum', 300)) * 5 / 60", "label": "Hours Saved"}]],
+        "setPeriodToTimeRange": true
+      }
+    },
+    {
+      "type": "metric",
+      "width": 12,
+      "height": 6,
+      "properties": {
+        "region": "us-east-1",
+        "title": "Lambda Errors",
+        "view": "timeSeries",
+        "stat": "Sum",
+        "period": 1800,
+        "metrics": [
+          ["AWS/Lambda", "Errors", "FunctionName", "SchedulingOrchestratorLambda", {"label": "Orchestrator"}],
+          ["AWS/Lambda", "Errors", "FunctionName", "schedulingRequestHandlerLambda", {"label": "SchedulingRequestHandler"}]
+        ]
+      }
+    },
+    {
+      "type": "metric",
+      "width": 12,
+      "height": 6,
+      "properties": {
+        "region": "us-east-1",
+        "title": "Lambda Duration (P99)",
+        "view": "timeSeries",
+        "period": 1800,
+        "metrics": [
+          ["AWS/Lambda", "Duration", "FunctionName", "SchedulingOrchestratorLambda", {"label": "Orchestrator (Max)", "stat": "Maximum"}],
+          ["AWS/Lambda", "Duration", "FunctionName", "schedulingRequestHandlerLambda", {"label": "RequestHandler (Avg)"}],
+          ["AWS/Lambda", "Duration", "FunctionName", "schedulingRequestHandlerLambda", {"label": "RequestHandler (Max)", "stat": "Maximum"}]
+        ]
+      }
+    }
+  ]
 }
 ```
 
-**Widget 2 — RDS Instances Controlled**
-```json
-{
-  "metrics": [[ { "expression": "SUM(SEARCH('{\"instance-scheduler-on-aws:InstanceScheduler\",Service,InstanceType,SchedulingInterval} \"Service\"=\"rds\" MetricName=ManagedInstances', 'Sum', 300))", "label": "Controlled RDS Instances" } ]],
-  "title": "Controlled RDS Instances",
-  "view": "singleValue",
-  "period": 300
-}
-```
-
-**Widget 3 — EC2 Hours Saved**
-```json
-{
-  "metrics": [[ { "expression": "SUM(SEARCH('{\"instance-scheduler-on-aws:InstanceScheduler\",Service,InstanceType,SchedulingInterval} Service=\"ec2\" MetricName=\"StoppedInstances\"', 'Sum', 300)) * 5 / 60", "label": "Hours Saved" } ]],
-  "title": "EC2 Hours Saved",
-  "view": "singleValue",
-  "setPeriodToTimeRange": true
-}
-```
-
-**Widget 4 — Lambda Errors**
-```json
-{
-  "metrics": [
-    [ "AWS/Lambda", "Errors", "FunctionName", "SchedulingOrchestratorLambda", { "label": "Orchestrator" } ],
-    [ "AWS/Lambda", "Errors", "FunctionName", "schedulingRequestHandlerLambda", { "label": "SchedulingRequestHandler" } ]
-  ],
-  "title": "Lambda Errors",
-  "view": "timeSeries",
-  "stat": "Sum",
-  "period": 1800
-}
-```
-
-**Widget 5 — Lambda Duration**
-```json
-{
-  "metrics": [
-    [ "AWS/Lambda", "Duration", "FunctionName", "SchedulingOrchestratorLambda", { "label": "Orchestrator (Max)", "stat": "Maximum" } ],
-    [ "AWS/Lambda", "Duration", "FunctionName", "schedulingRequestHandlerLambda", { "label": "RequestHandler (Avg)" } ],
-    [ "AWS/Lambda", "Duration", "FunctionName", "schedulingRequestHandlerLambda", { "label": "RequestHandler (Max)", "stat": "Maximum" } ]
-  ],
-  "title": "Lambda Duration (P99)",
-  "view": "timeSeries",
-  "period": 1800
-}
-```
-
-Clique em **Save dashboard** após adicionar todos os widgets.
+Clique em **Save dashboard** após colar o JSON.
 
 **Evidência a capturar:** print do dashboard com widgets visíveis → `evidencias/15-dashboard/`
 
